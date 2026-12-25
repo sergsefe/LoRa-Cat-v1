@@ -2,6 +2,14 @@
 
 Perfil experimental de [MeshCore](https://github.com/meshcore-dev/MeshCore/tree/0ec908371c9e3e6c9244edff323990cfcf794a88) per a Heltec WiFi LoRa 32 V4 OLED amb Companion BLE. Projecte independent. [Compilacions i descàrregues](https://github.com/sergsefe/LoRa-Cat-v1/actions/workflows/firmware.yml).
 
+## Pantalla meteorològica
+
+![Exemple de la vista OLED de 128 × 64 píxels](docs/meteo.svg)
+
+Amb la pantalla encesa, fes una pulsació curta a PRG des de la pàgina principal. La següent pulsació avança a la llista de nodes recents. La pàgina meteorològica s'actualitza aproximadament cada cinc segons mentre és visible.
+
+L'AHT20 dona temperatura i humitat. El BMP280 dona la pressió local en hPa, sense correcció al nivell del mar. Els guions indiquen una lectura absent o fora de rang. Les xifres de la imatge són simulades. Aquesta pantalla no envia cap missatge per ràdio.
+
 ## Maquinari previst
 
 | Component | Connexió | Prova |
@@ -19,7 +27,7 @@ Paràmetres inicials segons el [projecte de Catalunya](https://github.com/gabych
 
 ## Compilació
 
-A GitHub Actions, tria **Heltec V4 OLED → Run workflow**. Els canvis del perfil o del flux a main també activen la compilació. Quan acabi correctament, descarrega l'artefacte LoRa-Cat-v1-Heltec-V4-OLED.
+A GitHub Actions, tria **Heltec V4 OLED → Run workflow**. Els canvis de meteo/, del perfil o del flux a main també activen la compilació. Quan acabi correctament, descarrega l'artefacte LoRa-Cat-v1-Heltec-V4-OLED.
 
 - `firmware-merged.bin` inclou l'arrencada i la taula de particions per a una instal·lació completa.
 - `firmware.bin` conté l'aplicació per a una actualització compatible.
