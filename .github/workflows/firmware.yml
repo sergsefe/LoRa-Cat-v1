@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['platformio.local.ini', '.github/workflows/firmware.yml']
+    paths: ['meteo/**', 'platformio.local.ini', '.github/workflows/firmware.yml']
 permissions:
   contents: read
 jobs:
@@ -27,6 +27,9 @@ jobs:
       - name: Aplica el perfil de Catalunya i compila
         working-directory: MeshCore
         run: |
+          python ../meteo/apply.py
+          g++ -std=gnu++11 -I src ../meteo/preview.cpp -o /tmp/test-meteo
+          /tmp/test-meteo > /tmp/preview.pbm
           cp ../platformio.local.ini .
           grep -q 'LORA_FREQ=869.618' platformio.ini
           grep -q 'LORA_BW=62.5' platformio.ini
