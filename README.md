@@ -1,0 +1,30 @@
+# LoRa Cat v1
+
+Perfil experimental de [MeshCore](https://github.com/meshcore-dev/MeshCore/tree/0ec908371c9e3e6c9244edff323990cfcf794a88) per a Heltec WiFi LoRa 32 V4 OLED amb Companion BLE. Projecte independent. [Compilacions i descàrregues](https://github.com/sergsefe/LoRa-Cat-v1/actions/workflows/firmware.yml).
+
+## Maquinari previst
+
+| Component | Connexió | Prova |
+| --- | --- | --- |
+| OLED integrada | SDA 17, SCL 18 | Arrencada i menú |
+| GPS L76K | Connector GNSS de la V4, RX 38 i TX 39 de la placa | Activar GPS i comprovar posició a l'exterior |
+| AHT20 + BMP280 | 3V3, GND, SDA 4, SCL 3 | Consultar temperatura, humitat i pressió |
+| Brunzidor passiu | GPIO6 cap a l'etapa amb transistor i protecció | Provar missatge directe, canal i confirmació |
+
+No connectis un brunzidor de baixa impedància directament al GPIO. Verifica el muntatge sense alimentació. Comprova l'arrencada en fred amb els sensors connectats. Connecta l'antena LoRa abans d'encendre la placa.
+
+## Configuració
+
+Paràmetres inicials segons el [projecte de Catalunya](https://github.com/gabychan/meshcore-cat-firmware/blob/main/.github/workflows/build-firmware.yml) · 869,618 MHz · BW 62,5 kHz · SF7 · CR 4/6. Comprova els valors efectius a l'aplicació si ja hi havia preferències desades. El perfil manté els controladors i els avisos de MeshCore. El triple clic commuta el silenci. La telemetria es consulta amb els permisos de MeshCore. No s'ha afegit cap publicació periòdica en canals.
+
+## Compilació
+
+A GitHub Actions, tria **Heltec V4 OLED → Run workflow**. Els canvis del perfil o del flux a main també activen la compilació. Quan acabi correctament, descarrega l'artefacte LoRa-Cat-v1-Heltec-V4-OLED.
+
+- `firmware-merged.bin` inclou l'arrencada i la taula de particions per a una instal·lació completa.
+- `firmware.bin` conté l'aplicació per a una actualització compatible.
+- `SHA256SUMS` permet comprovar els fitxers.
+
+Desa la identitat i la configuració fora del repositori abans de flashejar. Prova primer una sola placa. Verifica la connexió BLE, els missatges entre dos nodes, els sons, el GPS i la telemetria local abans d'autoritzar consultes remotes. Evita publicar claus, ubicacions i registres personals.
+
+Per reproduir la compilació localment, segueix els passos de [firmware.yml](.github/workflows/firmware.yml), inclòs el canvi de SF8 a SF7 a la còpia de MeshCore. La configuració de PlatformIO per si sola conserva l'SF original.
