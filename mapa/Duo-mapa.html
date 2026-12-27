@@ -1,0 +1,46 @@
+<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:">
+<title>DUO · Mapa local</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:680px;background:#10292e;color:#eef8ec;font:16px system-ui}header{font-weight:700;color:#9be2c0;letter-spacing:2px}h1{font-size:29px;margin:12px 0}p,small{color:#c4d9d3;line-height:1.5}button,input,a{font:inherit;border:0;padding:12px;border-radius:8px}button,a{background:#ace7bd;color:#10292e;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block;margin:8px 0}input{width:100%;margin:5px 0;background:#23474c;color:white}canvas{width:100%;border-radius:16px;margin:14px 0}summary{cursor:pointer}#res{font-size:22px;font-weight:bold;margin:8px 0}a[hidden]{display:none}code{color:#abeec4}
+</style>
+<header>LORA CAT &nbsp; / &nbsp; DUO</header><h1>On és el company?</h1>
+<p>Enganxa la resposta de <code>duo map</code> o escriu les dues posicions en graus decimals. Pots enganxar també un missatge LC1 POS o SOS al segon camp.</p>
+<label>Jo · latitud,longitud<input id="me" placeholder="42.000000,1.000000"></label>
+<label>Company · latitud,longitud<input id="peer" placeholder="42.005000,1.003000"></label>
+<button id="go">Situar els dos punts</button>
+<div id="res" role="status"></div><canvas id="cv" width="640" height="420" hidden></canvas>
+<details><summary>Afegir un mapa local opcional</summary>
+<p>Imatge PNG o JPG orientada al nord, sense marges, en projecció Web Mercator. Indica les coordenades dels límits de la imatge. Torna a prémer «Situar els dos punts».</p>
+<input type="file" id="file" accept="image/png,image/jpeg">
+<label>Oest, sud, est, nord<input id="bounds" placeholder="0.99,41.99,1.01,42.01"></label>
+<button id="clear">Treure el mapa</button></details>
+<a id="export" hidden download="Duo.kml">Desar els punts per a Organic Maps</a>
+<p>Instantània manual sense seguiment. El rumb parteix del nord geogràfic. Sense imatge, la quadrícula és un esquema de situació. El fitxer KML conté les coordenades. Conserva’l en privat.</p>
+<script>
+const el=id=>document.getElementById(id), c=el('cv'),g=c.getContext('2d'),out=el('res'), link=el('export'),R=6371000,k=Math.PI/180;
+let photo,url;
+function reset(){c.hidden=link.hidden=true;out.textContent='';if(url)URL.revokeObjectURL(url)}
+for(const i of document.querySelectorAll('input'))i.oninput=reset;
+el('me').addEventListener('input',()=>{let p=el('me').value.trim().replace(/^>\s*/,'').split(/\s+/);if(p.length===2&&p.every(x=>x.includes(','))){el('me').value=p[0];el('peer').value=p[1]}});
+el('file').onchange=async e=>{reset();photo=null;let f=e.target.files[0];if(f)try{photo=await createImageBitmap(f);out.textContent='Imatge carregada'}catch{out.textContent='Imatge no vàlida'}};
+el('clear').onclick=()=>{photo=null;el('file').value='';reset()};
+function read(id,n){let a=el(id).value.trim().replace(/^LC1 (POS|SOS) /,'').split(',');if(a.length!==n||a.some(x=>!/^[-+]?\d+(\.\d+)?$/.test(x.trim())))throw Error('Revisa les coordenades i utilitza el punt decimal.');return a.map(Number)}
+const y=v=>Math.log(Math.tan(Math.PI/4+v*k/2));
+el('go').onclick=()=>{reset();try{
+let a=read('me',2),b=read('peer',2);
+if([a,b].some(([lat,lon])=>Math.abs(lat)>85||Math.abs(lon)>180)||Math.abs(a[1]-b[1])>=180)throw Error('Fora de la zona admesa per aquest visor.');
+let u=a[0]*k,v=b[0]*k,l=(b[1]-a[1])*k,d=2*R*Math.asin(Math.min(1,Math.sqrt(Math.sin((v-u)/2)**2+Math.cos(u)*Math.cos(v)*Math.sin(l/2)**2))),az=(360+Math.round(Math.atan2(Math.sin(l)*Math.cos(v),Math.cos(u)*Math.sin(v)-Math.sin(u)*Math.cos(v)*Math.cos(l))/k))%360;
+let pts;
+if(photo){let [w,s,e,n]=read('bounds',4);
+if(!(w<e&&s<n&&s>=-85&&n<=85&&w>=-180&&e<=180)||[a,b].some(([lat,lon])=>lat<s||lat>n||lon<w||lon>e))throw Error('Revisa els límits. Cal que incloguin tots dos punts.');
+let z=Math.min(640/photo.width,480/photo.height),h=photo.height*z,W=photo.width*z;
+c.height=Math.ceil(h);g.drawImage(photo,(640-W)/2,0,W,h);pts=[a,b].map(([lat,lon])=>[(640-W)/2+W*(lon-w)/(e-w),h*(y(n)-y(lat))/(y(n)-y(s))]);
+}else{c.height=420;g.fillStyle='#214448';g.fillRect(0,0,640,420);g.fillStyle='#305457';for(let i=0;i<640;i+=40){g.fillRect(i,0,1,420);g.fillRect(0,i,640,1)}
+let dy=y(a[0])-y(b[0]),z=Math.min(420/Math.max(1e-8,Math.abs(l)),250/Math.max(1e-8,Math.abs(dy)));pts=[-1,1].map(m=>[320+m*l*z/2,210+m*dy*z/2]);g.font='bold 22px system-ui';g.fillStyle='white';g.fillText('↑ N',18,34)}
+pts.forEach(([x,y],i)=>{g.beginPath();g.arc(x,y,11,0,7);g.fillStyle=i?'#ffbf6a':'#76ffe6';g.fill();g.strokeStyle='#142833';g.lineWidth=4;g.stroke();g.font='bold 22px system-ui';let tx=Math.min(520,Math.max(6,x-15)),ty=Math.min(c.height-6,Math.max(24,y+(i?-20:36)));g.strokeText(i?'Company':'Jo',tx,ty);g.fillText(i?'Company':'Jo',tx,ty)});
+out.textContent=Math.round(d)+' m  ·  '+(d<5?'Massa a prop per indicar rumb':az+'° N real');
+let xml='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+[a,b].map(([lat,lon],i)=>'<Placemark><name>'+(i?'Company':'Jo')+'</name><Point><coordinates>'+lon+','+lat+'</coordinates></Point></Placemark>').join('')+'</Document></kml>';
+link.href=url=URL.createObjectURL(new Blob([xml],{type:'application/vnd.google-earth.kml+xml'}));c.hidden=link.hidden=false;
+}catch(e){out.textContent=e.message}};
+</script></html>
