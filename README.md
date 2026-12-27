@@ -36,3 +36,19 @@ A GitHub Actions, tria **Heltec V4 OLED → Run workflow**. Els canvis de meteo/
 Desa la identitat i la configuració fora del repositori abans de flashejar. Prova primer una sola placa. Verifica la connexió BLE, els missatges entre dos nodes, els sons, el GPS i la telemetria local abans d'autoritzar consultes remotes. Evita publicar claus, ubicacions i registres personals.
 
 Per reproduir la compilació localment, segueix els passos de [firmware.yml](.github/workflows/firmware.yml), inclòs el canvi de SF8 a SF7 a la còpia de MeshCore. La configuració de PlatformIO per si sola conserva l'SF original.
+
+## Calibratge per dispositiu
+
+A la consola del dispositiu connectat (Settings → Command Line), envia una ordre per vegada. En una instal·lació nova tots els ajustos són zero. S'admet un decimal amb punt o coma. Cada valor substitueix l'anterior i queda guardat a l'NVS de la placa. Les ordres de calibratge no s'exposen als contactes per ràdio.
+
+| Ordre | Efecte |
+| --- | --- |
+| `get offsets` | Consulta els tres valors |
+| `set temp_offset -1.2` | Exemple de correcció de l'AHT20 en °C (±15) |
+| `set hum_offset 3.5` | Exemple en punts d'humitat relativa (±30) |
+| `set pressure_offset 0.4` | Exemple de correcció del BMP280 en hPa (±50) |
+| `reset offsets` | Torna a zero els tres ajustos |
+
+Compara en condicions estables, amb la placa alimentada per bateria. Amb offsets a zero, calcula referència menys lectura del sensor. Per a la pressió, compara a la mateixa altura i sense reducció a nivell del mar. Refresca la telemetria al mòbil i espera un cicle de l'OLED. La humitat es limita a 0–100 % i es transmet en passos de 0,5 punts. Amb els dos sensors previstos, el canal 1 és el node, el 2 l'AHT20 i el 3 el BMP280. El calibratge de pressió també ajusta l'altitud baromètrica, independent de la del GPS.
+
+Si modifiques només `calibration/CatCal.h`, inicia la compilació manualment a Actions.
