@@ -2,6 +2,30 @@
 
 Perfil experimental de [MeshCore](https://github.com/meshcore-dev/MeshCore/tree/0ec908371c9e3e6c9244edff323990cfcf794a88) per a Heltec WiFi LoRa 32 V4 OLED amb Companion BLE. Projecte independent. [Compilacions i descàrregues](https://github.com/sergsefe/LoRa-Cat-v1/actions/workflows/firmware.yml).
 
+## DUO · Prototip per a dues Heltec V4 OLED
+
+Aquesta funció experimental només envia missatges directes al company configurat. Requereix abast de ràdio directe. El xat normal de MeshCore conserva les seves rutes. No substitueix una balisa de rescat. No contacta amb el 112. Deixa els permisos de telemetria general i els anuncis de posició desactivats si vols limitar la difusió de coordenades. DUO no modifica aquests permisos.
+
+### Preparació
+
+1. Instal·la aquesta compilació a totes dues plaques, amb identitats diferents. Conserva una còpia de cada identitat. Connecta cada mòbil al seu dispositiu.
+2. Amb els nodes a prop, intercanvia anuncis de zero salts i afegeix el contacte a cadascun. Espera almenys 8 segons després d'arrencar abans de mantenir PRG premut.
+3. A la línia d'ordres local de l'app, executa `duo id` als dos nodes. Copia els 64 caràcters hexadecimals de la clau pública de B a A amb `duo pair CLAU_DE_B` i a l'inrevés. Comprova les claus en persona. No cal compartir claus privades.
+4. Activa el GPS i comprova que tinguis posició. Escriu `duo on` al node que ha de respondre automàticament al company. Cal repetir-ho després de cada reinici. Per desactivar-ho, `duo off`. Per desvincular, `duo clear`.
+5. Amb `duo test` prova el to local sense enviar res. Respecta el silenci del brunzidor. Amb `duo status` consulta el prefix de l'altre dispositiu i l'estat.
+
+### Durant la sortida
+
+Des de la pàgina principal, PRG curt passa per Meteo, DUO i SOS. A DUO, PRG llarg demana la ubicació (`duo get`). El receptor només respon al company autoritzat, amb una posició de com a màxim 60 segons i un límit d'una resposta cada 30 segons. `duo send` comparteix una posició puntual fins i tot amb resposta automàtica desactivada.
+
+La pantalla indica distància en línia recta (m o k per km), azimut en graus des del nord geogràfic i segons des de la recepció. No detecta cap on mires. Sota 5 m s'omet el rumb. Als cinc minuts la posició remota caduca. L'edat de recepció no inclou retards de transmissió ni l'edat inicial de la fixació.
+
+A SOS, PRG llarg prepara l'avís. Deixa anar i repeteix la pulsació llarga en menys de 7 segons per enviar. Per cancel·lar espera o canvia de pàgina. També existeix l'ordre local `duo sos CONFIRMA` que envia immediatament. El receptor veu un missatge LC1 SOS amb coordenades o SENSE GPS. El to es dispara amb el format exacte de DUO. No hi ha reintents automàtics. L'ACK només indica recepció per ràdio, no lectura ni assistència. Espera la confirmació abans de tornar a enviar. Verifica-ho prèviament en condicions controlades.
+
+### Mapa
+
+Desa [Duo-mapa.html](mapa/Duo-mapa.html) al dispositiu i obre'l en un navegador que executi JavaScript local. Després de rebre posició, copia el resultat de `duo map` al primer camp. El visor funciona sense connexió i genera un KML de dos punts per importar a Organic Maps. Descarrega la regió a Organic Maps abans de sortir. No hi ha actualització en directe ni cartografia inclosa. Les coordenades es poden conservar a l'historial dels missatges i al fitxer exportat.
+
 ## Pantalla meteorològica
 
 ![Exemple de la vista OLED de 128 × 64 píxels](docs/meteo.svg)
@@ -51,4 +75,4 @@ A la consola del dispositiu connectat (Settings → Command Line), envia una ord
 
 Compara en condicions estables, amb la placa alimentada per bateria. Amb offsets a zero, calcula referència menys lectura del sensor. Per a la pressió, compara a la mateixa altura i sense reducció a nivell del mar. Refresca la telemetria al mòbil i espera un cicle de l'OLED. La humitat es limita a 0–100 % i es transmet en passos de 0,5 punts. Amb els dos sensors previstos, el canal 1 és el node, el 2 l'AHT20 i el 3 el BMP280. El calibratge de pressió també ajusta l'altitud baromètrica, independent de la del GPS.
 
-Si modifiques només `calibration/CatCal.h`, inicia la compilació manualment a Actions.
+Els canvis a duo/, calibration/ i meteo/ activen la compilació.
