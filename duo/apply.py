@@ -12,7 +12,30 @@ edit("examples/companion_radio/MyMesh.cpp",[
 ('#include "MyMesh.h"', '#include "MyMesh.h"\n#include <Trail.h>'),
 ('void MyMesh::begin() {','void MyMesh::begin() {\n  trail::load();'),
 ('void MyMesh::loop() {','void MyMesh::loop() {\n  trail::tick();'),
-('if (!catCal::command(text, reply_buf)', 'if (!trail::command(*this,self_id.pub_key,text,reply_buf) && !catCal::command(text, reply_buf)'),
+# The phone may add a two-character request ID. Echo it on local replies only.
+('if (!catCal::command(text, reply_buf) && !handleCommand(text, 0, reply_buf))', '''auto catLocal = [&]() -> bool {
+      char* p = text;
+      while (*p == ' ' || *p == '\\t') ++p;
+      const char* tag = nullptr;
+      if (strlen(p) > 3 && p[2] == '|') {
+        tag = p;
+        p += 3;
+      }
+      while (*p == ' ' || *p == '\\t') ++p;
+      char* end = p + strlen(p);
+      while (end > p && strchr(" \\t\\r\\n", end[-1])) --end;
+      char saved = *end;
+      *end = 0;
+      char answer[160] = {};
+      bool ok = trail::command(*this, self_id.pub_key, p, answer) || catCal::command(p, answer);
+      *end = saved;
+      if (ok) {
+        if (tag) memcpy(reply_buf, tag, 3);
+        strcpy(reply_buf + (tag ? 3 : 0), answer);
+      }
+      return ok;
+    };
+    if (!catLocal() && !handleCommand(text, 0, reply_buf))'''),
 ('  queueMessage(from, TXT_TYPE_PLAIN, pkt, sender_timestamp, NULL, 0, text);','''  trail::receive(*this,from.id.pub_key,text);
   queueMessage(from, TXT_TYPE_PLAIN, pkt, sender_timestamp, NULL, 0, text);'''),
 ('ContactInfo*  MyMesh::processAck(const uint8_t *data) {','''ContactInfo*  MyMesh::processAck(const uint8_t *data) {
